@@ -1,0 +1,149 @@
+/* Bakery Labels — simple, large, high-contrast styles. Graphic design comes later. */
+:root {
+  --bg: #fffdf8;
+  --text: #161616;
+  --muted: #3d3d3d;
+  --line: #5a5a5a;
+  --card: #ffffff;
+  --primary: #0b4f8a;
+  --primary-dark: #083a66;
+  --danger: #a4161a;
+  --ok: #1d6b2f;
+  --warn-bg: #fff4d6;
+  --warn-line: #8a5a00;
+  --focus: #f0a500;
+  font-size: 20px;
+}
+html.bigtext { font-size: 24px; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  line-height: 1.45;
+  -webkit-text-size-adjust: 100%;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.skip { position: absolute; left: -9999px; }
+.skip:focus { left: 0.5rem; top: 0.5rem; background: #fff; padding: 0.5rem; z-index: 10; }
+
+.topbar {
+  background: #7a3410; color: #fff;
+  padding: calc(env(safe-area-inset-top) + 0.4rem) 0.75rem 0.4rem;
+  position: sticky; top: 0; z-index: 5;
+}
+.topbar-home {
+  background: none; border: none; color: #fff; font: inherit; font-weight: 700; font-size: 1.1rem;
+  display: flex; align-items: center; gap: 0.5rem; min-height: 2.6rem; padding: 0.2rem 0.4rem; cursor: pointer;
+}
+.topbar-home img { border-radius: 8px; }
+
+main { max-width: 46rem; margin: 0 auto; padding: 1rem 1rem 4rem; outline: none; }
+h1 { font-size: 1.6rem; line-height: 1.2; margin: 0.5rem 0 1rem; }
+h2 { font-size: 1.25rem; margin: 1.6rem 0 0.6rem; }
+p { margin: 0.5rem 0; }
+.muted { color: var(--muted); }
+.small { font-size: 0.85rem; }
+
+/* Buttons: big and easy to press */
+button, .btn {
+  font: inherit; font-size: 1rem; font-weight: 600;
+  min-height: 3.2rem; padding: 0.6rem 1rem;
+  border-radius: 12px; border: 3px solid var(--primary);
+  background: #fff; color: var(--primary);
+  cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  text-align: center; text-decoration: none;
+}
+button.primary, .btn.primary { background: var(--primary); color: #fff; }
+button.primary:active { background: var(--primary-dark); }
+button.danger { border-color: var(--danger); color: var(--danger); }
+button.danger.solid { background: var(--danger); color: #fff; }
+button.wide, .btn.wide { width: 100%; margin: 0.4rem 0; font-size: 1.1rem; min-height: 3.6rem; }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+
+.row { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+.row > * { flex: 1 1 auto; }
+.stack > * + * { margin-top: 0.6rem; }
+
+/* Cards */
+.card { background: var(--card); border: 2px solid #c9c2b8; border-radius: 14px; padding: 1rem; margin: 0.8rem 0; }
+.card.warn { background: var(--warn-bg); border-color: var(--warn-line); }
+.card.good { border-color: var(--ok); }
+.card h2:first-child { margin-top: 0; }
+
+/* Form fields */
+label.field { display: block; margin: 1rem 0; font-weight: 700; }
+label.field .help { display: block; font-weight: 400; color: var(--muted); font-size: 0.9rem; margin-top: 0.15rem; }
+input[type=text], input[type=number], input[type=date], input[type=tel], select, textarea {
+  display: block; width: 100%; margin-top: 0.35rem;
+  font: inherit; font-size: 1.05rem; color: var(--text);
+  padding: 0.65rem 0.75rem; min-height: 3.1rem;
+  border: 2px solid var(--line); border-radius: 10px; background: #fff;
+}
+select { appearance: auto; }
+.check { display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.6rem 0.4rem; border-radius: 10px; font-weight: 600; cursor: pointer; }
+.check input { width: 1.8rem; height: 1.8rem; margin: 0.1rem 0 0; flex: none; accent-color: var(--primary); }
+.check + .typebox { margin: 0 0 0.6rem 2.9rem; }
+
+/* Ingredient rows */
+.ing { border: 2px solid #c9c2b8; border-radius: 12px; padding: 0.6rem; margin: 0.6rem 0; background: #fff; }
+.ing .num { font-weight: 700; }
+.ing input { margin-top: 0.3rem; }
+.ing .row { margin-top: 0.5rem; }
+.ing .row button { min-height: 2.8rem; flex: 1 1 30%; font-size: 0.9rem; padding: 0.4rem 0.5rem; }
+
+/* Label list on home */
+.labelitem { display: flex; gap: 0.6rem; align-items: stretch; margin: 0.6rem 0; }
+.labelitem button { flex: 1 1 auto; justify-content: flex-start; text-align: left; font-size: 1.1rem; }
+
+/* Steppers */
+.stepper { display: flex; align-items: center; gap: 0.5rem; }
+.stepper button { min-width: 3.4rem; font-size: 1.5rem; padding: 0; }
+.stepper output { min-width: 3rem; text-align: center; font-size: 1.4rem; font-weight: 700; }
+.printrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.6rem 0; border-bottom: 1px solid #ddd; }
+.printrow .pname { font-weight: 700; flex: 1 1 12rem; }
+
+/* Radio list for sticker sheets */
+.choice { display: flex; gap: 0.75rem; align-items: flex-start; border: 2px solid #c9c2b8; border-radius: 12px; padding: 0.75rem; margin: 0.5rem 0; background: #fff; cursor: pointer; }
+.choice input { width: 1.7rem; height: 1.7rem; margin: 0.15rem 0 0; flex: none; accent-color: var(--primary); }
+.choice.selected { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary) inset; }
+.tag { display: inline-block; font-size: 0.75rem; font-weight: 700; border-radius: 6px; padding: 0.05rem 0.4rem; margin-left: 0.3rem; vertical-align: middle; }
+.tag.est { background: var(--warn-bg); border: 1px solid var(--warn-line); color: #5a3b00; }
+
+/* Previews */
+.preview { background: #e9e4dc; border-radius: 14px; padding: 1rem; text-align: center; }
+.preview canvas { max-width: 100%; height: auto; background: #fff; box-shadow: 0 1px 6px rgba(0,0,0,0.25); }
+.preview canvas.round { border-radius: 50%; }
+.sheetprev canvas { border-radius: 0; }
+.contains-preview { font-weight: 700; font-size: 1.1rem; }
+
+ul.plain { padding-left: 1.2rem; }
+ul.plain li { margin: 0.3rem 0; }
+
+.toast {
+  position: fixed; left: 50%; bottom: calc(1rem + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  background: #1d1d1d; color: #fff; padding: 0.7rem 1.2rem; border-radius: 12px; font-weight: 700;
+  opacity: 0; pointer-events: none; transition: opacity 0.2s; max-width: 90vw; text-align: center; z-index: 20;
+}
+.toast.show { opacity: 1; }
+.noscript { padding: 1rem; font-size: 1.2rem; }
+
+.confirm { border: 3px solid var(--danger); border-radius: 12px; padding: 1rem; background: #fff5f5; margin: 0.6rem 0; }
+
+/* ---------- Printing ---------- */
+#printArea { display: none; }
+@page { size: letter; margin: 0; }
+@media print {
+  html, body { background: #fff !important; font-size: 12pt; }
+  body > *:not(#printArea) { display: none !important; }
+  #printArea { display: block !important; }
+  .sheet { position: relative; width: 8.5in; height: 11in; overflow: hidden; page-break-after: always; break-after: page; }
+  .sheet:last-child { page-break-after: auto; break-after: auto; }
+  .sheet img { position: absolute; display: block; }
+  .sheet .cut { position: absolute; background: #999; }
+  .sheet .tlabel { position: absolute; font: 9pt Helvetica, Arial, sans-serif; color: #555; }
+  .sheet .outline { position: absolute; border: 1px dashed #888; }
+  .sheet .outline.round { border-radius: 50%; }
+}
