@@ -33,11 +33,16 @@ body {
   padding: calc(env(safe-area-inset-top) + 0.4rem) 0.75rem 0.4rem;
   position: sticky; top: 0; z-index: 5;
 }
-.topbar-home {
-  background: none; border: none; color: #fff; font: inherit; font-weight: 700; font-size: 1.1rem;
-  display: flex; align-items: center; gap: 0.5rem; min-height: 2.6rem; padding: 0.2rem 0.4rem; cursor: pointer;
+.topbar { display: flex; align-items: center; gap: 0.5rem; }
+.topbar-title { flex: 1 1 auto; display: flex; align-items: center; gap: 0.5rem; font-weight: 700; font-size: 1.05rem; min-width: 0; }
+.topbar-title img { border-radius: 8px; flex: none; }
+.topbar-btn {
+  flex: none; background: #fff; color: #7a3410; border: 3px solid #fff; font-size: 1.05rem; font-weight: 700;
+  min-height: 3rem; min-width: 5.5rem; padding: 0.3rem 0.8rem; border-radius: 12px;
 }
-.topbar-home img { border-radius: 8px; }
+.topbar-btn[hidden] { display: none; }
+.topbar-btn:focus-visible { outline: 4px solid var(--focus); }
+@media (max-width: 420px) { .topbar-title { font-size: 0.95rem; } .topbar-title img { width: 28px; height: 28px; } }
 
 main { max-width: 46rem; margin: 0 auto; padding: 1rem 1rem 4rem; outline: none; }
 h1 { font-size: 1.6rem; line-height: 1.2; margin: 0.5rem 0 1rem; }

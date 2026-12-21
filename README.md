@@ -13,6 +13,7 @@ A simple web app for making food labels for a Massachusetts home bakery (a "resi
 - **Printing on sticker sheets** at home, with: how many of each label, a partly used sheet (skip stickers already used), a test page for plain paper, and arrow buttons to move everything by 1/32 inch.
 - **For Staples or another print shop:** a print-ready PDF of the sheet, a PDF with one label per page at exact size, or a 300 dpi picture of one label.
 - **Backup file** to save or move labels, since they live only on the device.
+- **A big Back button and a Home button** at the top of every screen. Back returns to the screen before (the phone's own back button or swipe does the same where the phone offers one).
 - **Big buttons, large text** (with a "Make text bigger" button), strong contrast, labels on every field, and keyboard and screen-reader friendly controls.
 
 ## Sticker sheets included
@@ -61,6 +62,10 @@ This app is a helper, not legal advice. It cannot see inside packaged ingredient
 - **Not included: "Share to" from Pinterest.** A web app can only appear in the share menu on Android (Chrome, after installing), not on iPhone, and Pinterest shares a link rather than the recipe, which runs into the same problem as above.
 - The app keeps the recipe's order and does not guess weights, because cups and spoons can't be turned into weights without knowing each ingredient's density.
 
+## Keep the address the same
+
+The app lives at the top level of the repository, so its address is the repository's main Pages address. Don't move it into a folder, rename the repository, or change `start_url` and `scope` in `manifest.webmanifest`: the home-screen icon on her phone points at this address.
+
 ## Putting it on GitHub Pages
 
 1. Upload every file and folder here to the top level of the repository (so `index.html` sits at the top, next to `js/`, `icons/` and the rest). Keep the hidden file `.nojekyll`.
@@ -68,7 +73,7 @@ This app is a helper, not legal advice. It cannot see inside packaged ingredient
 3. After a minute or two the page is at `https://<owner>.github.io/<repository-name>/`.
 4. On the phone, open that address in Safari, tap Share, then **Add to Home Screen**.
 
-When you change any file later, also change `VERSION` at the top of `sw.js` (it is `bakery-labels-v2` now) so phones pick up the update.
+When you change any file later, also change `VERSION` at the top of `sw.js` (it is `bakery-labels-v3` now) so phones pick up the update.
 
 ## Files
 

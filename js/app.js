@@ -62,6 +62,27 @@
     toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2200);
   }
   function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
+  // Open a screen without leaving the current one in the Back history (used after making or deleting a label).
+  function goReplace(hash) {
+    if (norm(location.hash) === norm(hash)) return route();
+    trailReplace = true;
+    location.replace(location.href.split('#')[0] + hash);
+  }
+
+  // ---------- Back button ----------
+  // A list of the screens visited in this visit, so "Back" (ours or the phone's) returns to the screen before.
+  var trail = [], trailReplace = false;
+  function norm(h) { return (!h || h === '#' || h === '#/') ? '#/' : h; }
+  function track() {
+    var h = norm(location.hash);
+    if (trailReplace) { trailReplace = false; if (trail.length) trail[trail.length - 1] = h; else trail.push(h); }
+    else if (trail.length > 1 && trail[trail.length - 2] === h) trail.pop();
+    else if (trail[trail.length - 1] !== h) trail.push(h);
+  }
+  function goBack() {
+    if (trail.length > 1) history.back();
+    else goReplace('#/');
+  }
   function applyTextSize() { document.documentElement.classList.toggle('bigtext', !!state.settings.bigText); }
   applyTextSize();
 
@@ -81,8 +102,9 @@
   }
 
   // ---------- Router ----------
-  window.addEventListener('hashchange', route);
+  window.addEventListener('hashchange', function () { track(); route(); });
   $('#homeBtn').addEventListener('click', function () { go('#/'); });
+  $('#backBtn').addEventListener('click', function () { save(true); goBack(); });
   function route() {
     var h = location.hash || '#/';
     var parts = h.replace(/^#\/?/, '').split('/');
@@ -94,6 +116,9 @@
     else if (screen === 'paste') showPaste();
     else if (screen === 'help') showHelp();
     else showHome();
+    var atHome = !screen || main.getAttribute('data-screen') === 'home';
+    $('#backBtn').hidden = atHome;
+    $('#homeBtn').hidden = atHome;
     window.scrollTo(0, 0);
     var h1 = $('h1', main);
     if (h1) { h1.setAttribute('tabindex', '-1'); h1.focus({ preventScroll: true }); }
@@ -106,6 +131,7 @@
       return String(l.name || '').trim() || (l.ingredients || []).some(function (x) { return String(x).trim(); });
     });
     save(true);
+    main.setAttribute('data-screen', 'home');
     var bizMissing = !String(state.biz.name || '').trim() || !String(state.biz.street || '').trim();
     var labels = state.labels.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); });
     main.innerHTML =
@@ -137,10 +163,14 @@
       save(true); applyTextSize(); showHome();
     });
   }
-  function wireGo() { $all('[data-go]', main).forEach(function (b) { b.addEventListener('click', function () { go(b.getAttribute('data-go')); }); }); }
+  function wireGo() {
+    $all('[data-go]', main).forEach(function (b) { b.addEventListener('click', function () { go(b.getAttribute('data-go')); }); });
+    $all('[data-back]', main).forEach(function (b) { b.addEventListener('click', function () { save(true); goBack(); }); });
+  }
 
   // ---------- Bakery info ----------
   function showBakery() {
+    main.setAttribute('data-screen', 'showBakery');
     var b = state.biz;
     main.innerHTML =
       '<h1>My bakery info</h1>' +
@@ -158,7 +188,7 @@
       $('#' + id).addEventListener('input', function (e) { b[map[id]] = e.target.value; saveSoon(); });
     });
     $('#bizShowPhone').addEventListener('change', function (e) { b.showPhone = e.target.checked; saveSoon(); });
-    $('#doneBtn').addEventListener('click', function () { save(false); go('#/'); });
+    $('#doneBtn').addEventListener('click', function () { save(false); goBack(); });
   }
   function field(id, label, value, help, mode) {
     var type = mode === 'tel' ? 'tel' : 'text';
@@ -169,6 +199,7 @@
 
   // ---------- Edit a label ----------
   function showEdit(label) {
+    main.setAttribute('data-screen', 'showEdit');
     label.allergens = label.allergens || {}; label.types = label.types || {}; label.dismissed = label.dismissed || {};
     if (!label.ingredients || !label.ingredients.length) label.ingredients = [''];
     main.innerHTML =
@@ -342,11 +373,11 @@
     refresh();
 
     $('#printThis').addEventListener('click', function () { save(true); go('#/print/' + label.id); });
-    $('#doneBtn').addEventListener('click', function () { save(false); go('#/'); });
+    $('#doneBtn').addEventListener('click', function () { save(false); goBack(); });
     $('#copyBtn').addEventListener('click', function () {
       var c = JSON.parse(JSON.stringify(label));
       c.id = uid(); c.name = (label.name || 'Label') + ' (copy)'; c.updated = Date.now();
-      state.labels.push(c); save(true); toast('Copy made'); go('#/label/' + c.id);
+      state.labels.push(c); save(true); toast('Copy made'); goReplace('#/label/' + c.id);
     });
     $('#delBtn').addEventListener('click', function () {
       $('#delConfirm').innerHTML = '<div class="confirm" role="alertdialog" aria-labelledby="delQ"><p id="delQ"><strong>Delete "' + esc(label.name || 'this label') + '"?</strong> This cannot be undone.</p>' +
@@ -356,13 +387,14 @@
       $('#delYes').addEventListener('click', function () {
         state.labels = state.labels.filter(function (l) { return l.id !== label.id; });
         delete state.print.counts[label.id];
-        save(true); toast('Label deleted'); go('#/');
+        save(true); toast('Label deleted'); goBack();
       });
     });
   }
 
   // ---------- Print ----------
   function showPrint(onlyId) {
+    main.setAttribute('data-screen', 'showPrint');
     var p = state.print;
     if (onlyId && findLabel(onlyId)) {
       p.counts = {};
@@ -419,7 +451,7 @@
       '<div class="row"><button type="button" data-n="0,-1">&#9650; Up</button><button type="button" data-n="0,1">&#9660; Down</button></div>' +
       '<div class="row" style="margin-top:0.6rem"><button type="button" data-n="-1,0">&#9664; Left</button><button type="button" data-n="1,0">Right &#9654;</button></div>' +
       '<button type="button" class="wide" id="nudgeReset" style="margin-top:0.6rem">Reset to no move</button></div>' +
-      '<button type="button" class="wide" data-go="#/">Done, go back</button>';
+      '<button type="button" class="wide" data-back>Done, go back</button>';
     wireGo();
 
     function choice(id, title, sub) {
@@ -704,6 +736,7 @@
 
   // ---------- Paste a recipe ----------
   function showPaste() {
+    main.setAttribute('data-screen', 'showPaste');
     var canPaste = !!(navigator.clipboard && navigator.clipboard.readText);
     main.innerHTML =
       '<h1>Make a label from a recipe</h1>' +
@@ -717,7 +750,7 @@
       '<button type="button" class="primary wide" id="readBtn">Read this recipe</button>' +
       '<div id="readResult" aria-live="polite"></div>' +
       '<p class="small muted">The recipe is read right here on this device. Nothing is sent anywhere.</p>' +
-      '<button type="button" class="wide" data-go="#/">Cancel, go back</button>';
+      '<button type="button" class="wide" data-back>Cancel, go back</button>';
     wireGo();
     var pb = $('#pasteBtn');
     if (pb) pb.addEventListener('click', function () {
@@ -760,13 +793,14 @@
         state.labels.push(l);
         save(true);
         toast('Label made');
-        go('#/label/' + l.id);
+        goReplace('#/label/' + l.id);
       });
     }
   }
 
   // ---------- Backup ----------
   function showBackup() {
+    main.setAttribute('data-screen', 'showBackup');
     main.innerHTML =
       '<h1>Back up or restore</h1>' +
       '<p>Your labels are saved only on this phone or computer. Save a backup file now and then, so you never lose them. You can also use a backup file to move your labels to another device.</p>' +
@@ -776,7 +810,7 @@
       '<label class="btn wide" for="importFile">Choose a backup file</label>' +
       '<input type="file" id="importFile" accept=".json,application/json" style="position:absolute;left:-9999px">' +
       '<p id="importMsg" aria-live="polite"></p>' +
-      '<button type="button" class="wide" data-go="#/">Done, go back</button>';
+      '<button type="button" class="wide" data-back>Done, go back</button>';
     wireGo();
     $('#exportBtn').addEventListener('click', function () {
       var data = JSON.stringify({ app: 'bakery-labels', version: 1, saved: new Date().toISOString(), biz: state.biz, labels: state.labels }, null, 2);
@@ -811,6 +845,7 @@
 
   // ---------- Help ----------
   function showHelp() {
+    main.setAttribute('data-screen', 'showHelp');
     main.innerHTML =
       '<h1>Help</h1>' +
       '<h2>Put the app on your phone\'s home screen</h2>' +
@@ -829,7 +864,7 @@
       '<h2>What goes on the label</h2>' +
       '<p>Massachusetts asks home bakeries to label each package with: the bakery name and address, the name of the food, all ingredients from heaviest to lightest (including what is inside packaged ingredients), the net weight, and allergens the way federal rules ask. A nutrition label is only needed if you make a health or nutrition claim (like "low fat"). Your town\'s Board of Health may ask for more, so check with them.</p>' +
       '<p class="small muted">This app helps you make labels. It is not legal advice and it cannot see inside your packaged ingredients, so always read those packages.</p>' +
-      '<button type="button" class="wide" data-go="#/">Done, go back</button>';
+      '<button type="button" class="wide" data-back>Done, go back</button>';
     wireGo();
   }
 
@@ -837,5 +872,6 @@
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { /* offline mode not available */ }); });
   }
+  track();
   route();
 })();
