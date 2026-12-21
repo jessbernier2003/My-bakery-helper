@@ -240,14 +240,24 @@
     return new Date(+m[1], +m[2] - 1, +m[3]);
   }
   function fmtDate(d) { return MONTHS[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear(); }
+  // Which date(s) to print: 'bestby', 'made', 'both' or 'none'. Older labels only had showBestBy.
+  function dateMode(label) {
+    if (label.dateMode) return label.dateMode;
+    return label.showBestBy === false ? 'none' : 'bestby';
+  }
   function bestByLine(label, bakeDateISO) {
-    if (!label.showBestBy) return '';
+    var mode = dateMode(label);
+    if (mode === 'none') return '';
     var d = parseISODate(bakeDateISO);
     if (!d) return '';
+    var made = 'Made on: ' + fmtDate(d);
     var days = parseInt(label.bestByDays, 10);
     if (!(days >= 0)) days = 0;
     d.setDate(d.getDate() + days);
-    return 'Best by: ' + fmtDate(d);
+    var best = 'Best by: ' + fmtDate(d);
+    if (mode === 'made') return made;
+    if (mode === 'both') return made + '\u00a0\u2022 ' + best;
+    return best;
   }
 
   function addressLines(biz) {
@@ -270,7 +280,9 @@
     if (ing) blocks.push({ kind: 'ingredients', lead: 'Ingredients: ', text: ing });
     var con = containsLine(label);
     if (con) blocks.push({ kind: 'contains', text: con });
-    var small = [netLine(label), bestByLine(label, bakeDateISO)].filter(Boolean).join(' \u2022 ');
+    // Keep each date together on one line ("Best by: Dec 28, 2026" never splits).
+    var dates = bestByLine(label, bakeDateISO).split('\u00a0\u2022 ').map(function (d) { return d.replace(/ /g, '\u00a0'); }).join('\u00a0\u2022 ');
+    var small = [netLine(label), dates].filter(Boolean).join('\u00a0\u2022 ');
     if (small) blocks.push({ kind: 'net', text: small });
     if (String(label.storage || '').trim()) blocks.push({ kind: 'note', text: String(label.storage).trim() });
     if (String(biz.extra || '').trim()) blocks.push({ kind: 'note', text: String(biz.extra).trim() });
@@ -282,6 +294,10 @@
   // ---------- Sheet layouts (inches, measured from the top-left of an 8.5 x 11 page) ----------
   // checked:false means the numbers were not confirmed against the maker's own template file.
   var LAYOUTS = [
+    // Avery 5294 (the sheets Charlie's mom uses). Numbers from two label-template sites that agree with each other
+    // (labelgrid.org, which says it checked them against Avery's template U-0100-01, and allmylabels.com);
+    // not checked against Avery's own file because avery.com could not be reached.
+    { id: 'avery5294', name: 'Round 2 1/2", 12 per sheet', match: 'Avery 5294 (her sheets)', shape: 'round', w: 2.5, h: 2.5, cols: 3, rows: 4, top: 0.4375, left: 0.25, px: 2.75, py: 2.53125, source: 'labelgrid.org and allmylabels.com template measurements', checked: false },
     { id: 'avery5163', name: 'Rectangle 2" x 4", 10 per sheet', match: 'Avery 5163, 8163, 18163, 5263', shape: 'rect', w: 4, h: 2, cols: 2, rows: 5, top: 0.5, left: 0.15625, px: 4.1875, py: 2, source: 'widely published template measurements', checked: false },
     { id: 'avery5164', name: 'Rectangle 3 1/3" x 4", 6 per sheet', match: 'Avery 5164, 8164', shape: 'rect', w: 4, h: 10 / 3, cols: 2, rows: 3, top: 0.5, left: 0.15625, px: 4.1875, py: 10 / 3, source: 'widely published template measurements', checked: false },
     { id: 'round2', name: 'Round 2", 12 per sheet', match: 'like Avery 22807 (estimate)', shape: 'round', w: 2, h: 2, cols: 3, rows: 4, top: 0.75, left: 0.75, px: 2.5, py: 2.5, source: 'evenly spaced estimate', checked: false },
@@ -449,7 +465,7 @@
 
   var api = {
     ALLERGENS: ALLERGENS, LAYOUTS: LAYOUTS, detectAllergens: detectAllergens, ingredientsLine: ingredientsLine,
-    containsLine: containsLine, netLine: netLine, bestByLine: bestByLine, labelBlocks: labelBlocks, checkLabel: checkLabel,
+    containsLine: containsLine, netLine: netLine, bestByLine: bestByLine, dateMode: dateMode, labelBlocks: labelBlocks, checkLabel: checkLabel,
     cellPositions: cellPositions, checkLayout: checkLayout, planSheets: planSheets, makePdf: makePdf, fmtDate: fmtDate,
     addressLines: addressLines, splitTypes: splitTypes, ingredientsFromRecipe: ingredientsFromRecipe, pickTitle: pickTitle
   };

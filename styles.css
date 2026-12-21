@@ -152,3 +152,7 @@ ul.plain li { margin: 0.3rem 0; }
   .sheet .outline { position: absolute; border: 1px dashed #888; }
   .sheet .outline.round { border-radius: 50%; }
 }
+
+fieldset.plainset { border: none; margin: 0; padding: 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+[hidden] { display: none !important; }

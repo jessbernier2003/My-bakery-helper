@@ -5,11 +5,12 @@ A simple web app for making food labels for a Massachusetts home bakery (a "resi
 ## What it does
 
 - **Bakery info, typed once:** name, address and (optional) phone go on every label.
-- **Labels for each recipe:** name of the baked good, ingredients heaviest first (with "Up" and "Down" buttons to reorder), allergens, net weight, best-by date and an optional storage note.
+- **Labels for each recipe:** name of the baked good, ingredients heaviest first (with "Up" and "Down" buttons to reorder), allergens, net weight, a date ("Best by", "Made on", both or none) and an optional storage note.
 - **Make a label from a recipe:** copy a recipe from any website (from Pinterest, open the pin's recipe page first), paste it in, and the app fills in the recipe name and ingredient list. It keeps the recipe's order and shows each recipe amount, so she can put the heaviest first; the label is flagged until she confirms the order. This runs only on the device: nothing is sent anywhere.
 - **Allergen help:** reads the ingredient words and suggests which of the nine major allergens to check (for example "butter" means milk, "flour" means wheat, "pecans" means tree nuts: pecans). It also reminds you to read packages for things like chocolate chips and sprinkles. You still decide; nothing is checked without you.
 - **"Contains:" line** built from the checked allergens, naming the exact nut, fish or shellfish.
 - **A live preview** and a "Before you print" list of anything missing.
+- **One button for her sheets:** "Make a sheet of these labels (PDF)" on each label makes a full sheet of 12 for her Avery 5294 round labels, dated today. On a phone it opens the share menu, where she taps Print.
 - **Printing on sticker sheets** at home, with: how many of each label, a partly used sheet (skip stickers already used), a test page for plain paper, and arrow buttons to move everything by 1/32 inch.
 - **For Staples or another print shop:** a print-ready PDF of the sheet, a PDF with one label per page at exact size, or a 300 dpi picture of one label.
 - **Backup file** to save or move labels, since they live only on the device.
@@ -20,6 +21,7 @@ A simple web app for making food labels for a Massachusetts home bakery (a "resi
 
 | Choice in the app | Matches | Numbers checked? |
 |---|---|---|
+| Round 2 1/2", 12 per sheet (the default) | Avery 5294, the sheets she uses | From two label-template sites that agree with each other: labelgrid.org (which says it checked against Avery's template) and allmylabels.com. Top margin 7/16", left margin 1/4", 2 3/4" across from one circle to the next, 2 17/32" down. Not checked against Avery's own file (avery.com could not be reached) or on a real sheet. |
 | Rectangle 2" x 4", 10 per sheet | Avery 5163, 8163, 18163, 5263 | Not checked against Avery's own file (avery.com could not be reached from here). Taken from widely published template measurements. |
 | Rectangle 3 1/3" x 4", 6 per sheet | Avery 5164, 8164 | Not checked, same reason. |
 | Round 2", 12 per sheet | like Avery 22807 | **Estimate** (evenly spaced). Do a test print first. |
@@ -73,7 +75,7 @@ The app lives at the top level of the repository, so its address is the reposito
 3. After a minute or two the page is at `https://<owner>.github.io/<repository-name>/`.
 4. On the phone, open that address in Safari, tap Share, then **Add to Home Screen**.
 
-When you change any file later, also change `VERSION` at the top of `sw.js` (it is `bakery-labels-v3` now) so phones pick up the update.
+When you change any file later, also change `VERSION` at the top of `sw.js` (it is `bakery-labels-v4` now) so phones pick up the update.
 
 ## Files
 
@@ -83,7 +85,7 @@ When you change any file later, also change `VERSION` at the top of `sw.js` (it 
 - `js/app.js`: the screens.
 - `js/recipe/`: the recipe reader copied from Recado (`parse.js`, `units.js`) and `bridge.js`, which hands it to the app.
 - `manifest.webmanifest`, `sw.js`, `icons/`: home-screen icon and offline support.
-- `tests/core.test.mjs`: run `node --test tests/core.test.mjs` (12 tests).
+- `tests/core.test.mjs`: run `node --test tests/core.test.mjs` (14 tests).
 
 No build step and no outside services: plain HTML, CSS and JavaScript.
 
@@ -91,6 +93,6 @@ No build step and no outside services: plain HTML, CSS and JavaScript.
 
 - Letter paper (8.5" x 11") only.
 - Ingredients are typed one per line; packaged ingredients get their own ingredients in parentheses.
-- Best-by date is printed by default, 7 days after the baking date, and both can be changed per label.
+- A "Best by" date is printed by default, 7 days after the baking date; each label can switch to "Made on", both, or no date. The baking date is today unless changed on the print screen.
 - State is filled in as MA.
 - The look is deliberately plain until she has feedback.

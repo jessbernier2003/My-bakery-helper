@@ -10,7 +10,7 @@
     return {
       biz: { name: '', street: '', city: '', state: 'MA', zip: '', phone: '', showPhone: false, extra: '' },
       labels: [],
-      print: { layoutId: 'avery5163', custom: null, nudgeX: 0, nudgeY: 0, skip: 0, counts: {} },
+      print: { layoutId: 'avery5294', custom: null, nudgeX: 0, nudgeY: 0, skip: 0, counts: {}, v5294: true },
       settings: { bigText: false }
     };
   }
@@ -24,6 +24,8 @@
       s.print = Object.assign(b.print, s.print || {});
       s.settings = Object.assign(b.settings, s.settings || {});
       s.labels = Array.isArray(s.labels) ? s.labels : [];
+      // Her sheets are Avery 5294: switch to them once, for anyone who had the old default.
+      if (!s.print.v5294) { if (s.print.layoutId === 'avery5163') s.print.layoutId = 'avery5294'; s.print.v5294 = true; }
       return s;
     } catch (e) { return blank(); }
   }
@@ -40,7 +42,7 @@
   function uid() { return 'L' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
   function newLabel() {
     return { id: uid(), name: '', ingredients: ['', '', ''], allergens: {}, types: {}, dismissed: {}, netAmount: '', netUnit: 'oz',
-      showBestBy: true, bestByDays: 7, storage: '', updated: Date.now() };
+      showBestBy: true, dateMode: 'bestby', bestByDays: 7, storage: '', updated: Date.now() };
   }
   function findLabel(id) { return state.labels.filter(function (l) { return l.id === id; })[0]; }
   function todayISO() {
@@ -229,10 +231,13 @@
       }).join('') + '</select></label></div>' +
       '<p class="muted small" id="netPrev"></p>' +
 
-      '<h2>Best-by date</h2>' +
-      '<label class="check"><input type="checkbox" id="showBest"' + (label.showBestBy ? ' checked' : '') + '> Print a "Best by" date</label>' +
-      '<label class="field" for="bestDays">Good for how many days after baking?<input type="number" id="bestDays" inputmode="numeric" min="0" step="1" value="' + esc(label.bestByDays) + '"></label>' +
-      '<p class="muted small">You pick the baking date when you print.</p>' +
+      '<h2>Date on the label</h2>' +
+      '<fieldset class="plainset"><legend class="sr">Which date to print</legend>' +
+      [['bestby', '"Best by" date'], ['made', '"Made on" date'], ['both', 'Both dates'], ['none', 'No date']].map(function (o) {
+        return '<label class="check"><input type="radio" name="dateMode" value="' + o[0] + '"' + (C.dateMode(label) === o[0] ? ' checked' : '') + '> ' + o[1] + '</label>';
+      }).join('') + '</fieldset>' +
+      '<label class="field" for="bestDays" id="bestDaysBox">Good for how many days after baking?<input type="number" id="bestDays" inputmode="numeric" min="0" step="1" value="' + esc(label.bestByDays) + '"></label>' +
+      '<p class="muted small">The "Made on" date is the day you make the labels, unless you change it on the print screen.</p>' +
 
       '<label class="field" for="storage">Storage note (optional)<span class="help">For example: Keep in a cool, dry place.</span>' +
       '<input type="text" id="storage" value="' + esc(label.storage) + '" autocomplete="off"></label>' +
@@ -242,7 +247,9 @@
       '<p class="muted small" id="prevInfo"></p>' +
       '<div id="problems"></div>' +
 
-      '<button type="button" class="primary wide" id="printThis">Print this label</button>' +
+      '<button type="button" class="primary wide" id="sheetNow">Make a sheet of these labels (PDF)</button>' +
+      '<p class="small muted" id="sheetNowInfo"></p>' +
+      '<button type="button" class="wide" id="printThis">More print choices</button>' +
       '<button type="button" class="wide" id="doneBtn">Done, go back</button>' +
       '<button type="button" class="wide" id="copyBtn">Make a copy of this label</button>' +
       '<button type="button" class="wide danger" id="delBtn">Delete this label</button>' +
@@ -253,7 +260,11 @@
     $('#lname').addEventListener('input', function (e) { label.name = e.target.value; changed(); });
     $('#netAmt').addEventListener('input', function (e) { label.netAmount = e.target.value; changed(); });
     $('#netUnit').addEventListener('change', function (e) { label.netUnit = e.target.value; changed(); });
-    $('#showBest').addEventListener('change', function (e) { label.showBestBy = e.target.checked; changed(); });
+    function showDays() { var m = C.dateMode(label); $('#bestDaysBox').hidden = !(m === 'bestby' || m === 'both'); }
+    $all('input[name=dateMode]').forEach(function (r) {
+      r.addEventListener('change', function () { label.dateMode = r.value; label.showBestBy = r.value === 'bestby' || r.value === 'both'; showDays(); changed(); });
+    });
+    showDays();
     $('#bestDays').addEventListener('input', function (e) { label.bestByDays = e.target.value; changed(); });
     $('#storage').addEventListener('input', function (e) { label.storage = e.target.value; changed(); });
 
@@ -364,6 +375,7 @@
       cv.style.width = Math.min(100, lay.w / 4 * 100) + '%';
       var info = big._info;
       $('#prevInfo').textContent = 'Shown on: ' + lay.name + '. You can pick another sticker on the print screen. Text size: about ' + info.fontPt + ' point.';
+      $('#sheetNowInfo').textContent = 'Makes one full sheet: ' + (lay.cols * lay.rows) + ' labels on ' + lay.name + ' (' + lay.match + '), dated today. Print it at 100% / Actual size.';
       var probs = C.checkLabel(label, state.biz);
       if (!info.fits) probs.push('The words do not fit on this sticker. Pick a bigger sticker when printing, or shorten the text.');
       else if (info.fontPt < 6) probs.push('The words are very small on this sticker (' + info.fontPt + ' point). A bigger sticker would be easier to read.');
@@ -373,6 +385,15 @@
     refresh();
 
     $('#printThis').addEventListener('click', function () { save(true); go('#/print/' + label.id); });
+    $('#sheetNow').addEventListener('click', function () {
+      save(true);
+      var lay = currentLayout();
+      if (lay.id === 'custom' && C.checkLayout(lay).length) { toast('Fix the sticker size on the print screen first'); return; }
+      var per = lay.cols * lay.rows, day = todayISO();
+      var job = { layout: lay, test: false, keys: [label.id], canvases: {}, pages: C.planSheets(lay, [{ key: label.id, count: per }], 0) };
+      job.canvases[label.id] = labelCanvas(label, lay, DPI, day, false);
+      deliverPdf(sheetPdf(job), safeName(label.name) + '-labels-' + day + '.pdf');
+    });
     $('#doneBtn').addEventListener('click', function () { save(false); goBack(); });
     $('#copyBtn').addEventListener('click', function () {
       var c = JSON.parse(JSON.stringify(label));
@@ -401,7 +422,8 @@
       var lay0 = currentLayout();
       p.counts[onlyId] = Math.max(1, lay0.cols * lay0.rows - (p.skip | 0));
     }
-    if (!p.bakeDate) p.bakeDate = todayISO();
+    // The baking date starts at today each day; a date she picks holds for the rest of that day.
+    if (!p.bakeDate || p.bakeDay !== todayISO()) { p.bakeDate = todayISO(); p.bakeDay = todayISO(); }
     var labels = state.labels.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); });
     var cust = p.custom || { shape: 'rect', w: 2, h: 3, cols: 2, rows: 3, top: 0.5, left: 0.5, px: 4, py: 3.5 };
 
@@ -425,7 +447,7 @@
       '<div id="customBox"></div>' +
 
       '<h2>3. Baking date</h2>' +
-      '<label class="field" for="bakeDate">Used for the "Best by" date<input type="date" id="bakeDate" value="' + esc(p.bakeDate) + '"></label>' +
+      '<label class="field" for="bakeDate">Used for the "Made on" and "Best by" dates<input type="date" id="bakeDate" value="' + esc(p.bakeDate) + '"></label>' +
 
       '<h2>4. Partly used sheet?</h2>' +
       '<p>How many stickers are already used at the top of the sheet? We will start after them.</p>' +
@@ -435,9 +457,9 @@
       '<div class="preview sheetprev"><canvas id="sheetPrev" role="img" aria-label="Preview of the first sheet"></canvas></div>' +
       '<p id="printSummary" aria-live="polite"></p>' +
       '<div id="printWarn"></div>' +
-      '<button type="button" class="primary wide" id="doPrint">Print</button>' +
-      '<p class="small muted">In the print window, set the size to <strong>100%</strong> or <strong>Actual size</strong> (not "Fit to page"), and pick the sticker paper. If the stickers do not line up, use "Save as PDF" below and print that file instead.</p>' +
-      '<button type="button" class="wide" id="doPdf">Save as PDF (for Staples or best lineup)</button>' +
+      '<button type="button" class="primary wide" id="doPdf">Make the PDF to print</button>' +
+      '<p class="small muted">Print the PDF at <strong>100%</strong> or <strong>Actual size</strong> (not "Fit to page"). The same PDF works for Staples.</p>' +
+      '<button type="button" class="wide" id="doPrint">Print straight from this page</button>' +
       '<button type="button" class="wide" id="doShare" hidden>Send the PDF (email, text, AirDrop)</button>' +
       '<button type="button" class="wide" id="doSingle">Save PDF: one label per page, exact size (print shops)</button>' +
       '<button type="button" class="wide" id="doPng">Save one label as a picture</button>' +
@@ -519,7 +541,7 @@
       labels.forEach(function (l) { p.counts[l.id] = 0; $('#cnt_' + l.id).textContent = '0'; });
       save(true); update();
     });
-    $('#bakeDate').addEventListener('change', function (e) { p.bakeDate = e.target.value || todayISO(); save(true); update(); });
+    $('#bakeDate').addEventListener('change', function (e) { p.bakeDate = e.target.value || todayISO(); p.bakeDay = todayISO(); save(true); update(); });
     $('#skipDec').addEventListener('click', function () { p.skip = Math.max(0, (p.skip | 0) - 1); $('#skipVal').textContent = p.skip; save(true); update(); });
     $('#skipInc').addEventListener('click', function () {
       var lay = currentLayout();
@@ -537,7 +559,7 @@
     $('#nudgeReset').addEventListener('click', function () { p.nudgeX = 0; p.nudgeY = 0; save(true); update(); });
 
     $('#doPrint').addEventListener('click', function () { var j = buildJob(false); if (j) printHtml(j); });
-    $('#doPdf').addEventListener('click', function () { var j = buildJob(false); if (j) downloadPdf(sheetPdf(j), 'labels-' + p.bakeDate + '.pdf'); });
+    $('#doPdf').addEventListener('click', function () { var j = buildJob(false); if (j) deliverPdf(sheetPdf(j), 'labels-' + p.bakeDate + '.pdf'); });
     $('#doSingle').addEventListener('click', function () { var j = buildJob(false); if (j) downloadPdf(singlePdf(j), 'labels-one-per-page-' + p.bakeDate + '.pdf'); });
     $('#doPng').addEventListener('click', function () {
       var j = buildJob(false); if (!j) return;
@@ -545,7 +567,7 @@
       j.canvases[first].toBlob(function (blob) { downloadBlob(blob, safeName(findLabel(first).name) + '-label.png'); }, 'image/png');
     });
     $('#doTest').addEventListener('click', function () { printHtml(buildJob(true)); });
-    $('#doTestPdf').addEventListener('click', function () { downloadPdf(sheetPdf(buildJob(true)), 'test-page.pdf'); });
+    $('#doTestPdf').addEventListener('click', function () { deliverPdf(sheetPdf(buildJob(true)), 'test-page.pdf'); });
     var shareBtn = $('#doShare');
     if (navigator.canShare && window.File) {
       try { if (navigator.canShare({ files: [new File([new Uint8Array(1)], 'x.pdf', { type: 'application/pdf' })] })) shareBtn.hidden = false; } catch (e) { /* no file sharing */ }
@@ -724,6 +746,23 @@
     return C.makePdf(pages);
   }
   function downloadPdf(bytes, name) { downloadBlob(new Blob([bytes], { type: 'application/pdf' }), name); }
+  // On phones and tablets, open the share menu (it has Print); elsewhere save the file.
+  function deliverPdf(bytes, name) {
+    var touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    if (touch && navigator.canShare && window.File) {
+      try {
+        var file = new File([bytes], name, { type: 'application/pdf' });
+        if (navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file], title: 'Bakery labels' }).then(function () { /* shared */ }, function (err) {
+            if (!err || err.name !== 'AbortError') downloadPdf(bytes, name);
+          });
+          toast('Choose Print, then set the size to 100%');
+          return;
+        }
+      } catch (e) { /* fall through to saving the file */ }
+    }
+    downloadPdf(bytes, name);
+  }
   function downloadBlob(blob, name) {
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -853,6 +892,7 @@
       '<p><strong>Android (Chrome):</strong> tap the three dots at the top right, then <strong>Add to Home screen</strong> or <strong>Install app</strong>.</p>' +
       '<p>After that, just tap the <strong>Labels</strong> icon. It works without internet too.</p>' +
       '<h2>Printing at home</h2>' +
+      '<p><strong>Quickest way:</strong> open a label and press <strong>Make a sheet of these labels (PDF)</strong>. On a phone, tap <strong>Print</strong> in the menu that opens. Put a sheet of round labels in the printer and print at 100% (Actual size).</p>' +
       '<ul class="plain">' +
       '<li>Pick the sticker sheet that matches your package. If yours is not listed, choose "My own sticker size" and copy the measurements from the package.</li>' +
       '<li>Print a test page on plain paper first and hold it over a sticker sheet against a window.</li>' +

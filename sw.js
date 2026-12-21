@@ -1,5 +1,5 @@
 /* Bakery Labels — offline support. Change VERSION whenever files change so phones get the update. */
-var VERSION = 'bakery-labels-v3';
+var VERSION = 'bakery-labels-v4';
 var FILES = [
   './', 'index.html', 'styles.css', 'manifest.webmanifest',
   'js/core.js', 'js/render.js', 'js/app.js', 'js/recipe/bridge.js', 'js/recipe/parse.js', 'js/recipe/units.js',

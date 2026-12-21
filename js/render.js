@@ -23,7 +23,7 @@
     var st = STYLE[block.kind] || STYLE.note;
     var out = [];
     if (block.lead) block.lead.trim().split(/\s+/).forEach(function (w) { out.push({ t: w, bold: true }); });
-    String(block.text).split(/\s+/).filter(Boolean).forEach(function (w) { out.push({ t: w, bold: st.bold }); });
+    String(block.text).split(/[ \t\n]+/).filter(Boolean).forEach(function (w) { out.push({ t: w, bold: st.bold }); });
     return out;
   }
 

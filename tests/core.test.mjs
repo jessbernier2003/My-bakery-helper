@@ -60,7 +60,7 @@ test('every built-in sheet fits on letter paper without overlaps', () => {
 });
 
 test('sheet planning skips used stickers and spills onto new sheets', () => {
-  const lay = C.LAYOUTS[0]; // 10 per sheet
+  const lay = C.LAYOUTS.find(l => l.id === 'avery5163'); // 10 per sheet
   const pages = C.planSheets(lay, [{ key: 'a', count: 9 }, { key: 'b', count: 4 }], 3);
   assert.equal(pages.length, 2);
   assert.equal(pages[0][0].slot, 3);
@@ -109,4 +109,21 @@ test('a label from a pasted recipe asks for heaviest-first order until checked',
   assert.ok(C.checkLabel(l, biz).some(p => /heaviest first/.test(p)));
   l.orderChecked = true;
   assert.deepEqual(C.checkLabel(l, biz), []);
+});
+
+test('Avery 5294 layout: 12 circles of 2.5 inch, inside the page with even side margins', () => {
+  const l = C.LAYOUTS.find(x => x.id === 'avery5294');
+  assert.equal(l.cols * l.rows, 12);
+  const cells = C.cellPositions(l);
+  const right = 8.5 - (cells[2].x + cells[2].w), bottom = 11 - (cells[11].y + cells[11].h);
+  assert.equal(cells[0].x, 0.25); assert.equal(right, 0.25);
+  assert.ok(Math.abs(bottom - 0.46875) < 1e-9);
+});
+
+test('date choice: best by, made on, both or none', () => {
+  const base = { bestByDays: 7 };
+  assert.equal(C.bestByLine({ ...base, dateMode: 'made' }, '2026-12-21'), 'Made on: Dec 21, 2026');
+  assert.equal(C.bestByLine({ ...base, dateMode: 'both' }, '2026-12-21'), 'Made on: Dec 21, 2026\u00a0\u2022 Best by: Dec 28, 2026');
+  assert.equal(C.bestByLine({ ...base, dateMode: 'none' }, '2026-12-21'), '');
+  assert.equal(C.bestByLine({ ...base, showBestBy: true }, '2026-12-21'), 'Best by: Dec 28, 2026');
 });
