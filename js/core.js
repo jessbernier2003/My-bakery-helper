@@ -264,7 +264,8 @@
     biz = biz || {};
     var lines = [];
     var street = String(biz.street || '').trim();
-    var cityLine = [String(biz.city || '').trim(), [String(biz.state || '').trim(), String(biz.zip || '').trim()].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+    // The state is left off the printed label (her ask); town and ZIP only.
+    var cityLine = [String(biz.city || '').trim(), String(biz.zip || '').trim()].filter(Boolean).join(' ');
     var addr = [street, cityLine].filter(Boolean).join(', ');
     if (addr) lines.push(addr);
     if (biz.showPhone && String(biz.phone || '').trim()) lines.push(String(biz.phone).trim());

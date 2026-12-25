@@ -8,7 +8,7 @@
   // ---------- Saved data ----------
   function blank() {
     return {
-      biz: { name: '', street: '', city: '', state: 'MA', zip: '', phone: '', showPhone: false, extra: '' },
+      biz: { name: '', street: '', city: '', state: '', zip: '', phone: '', showPhone: false, extra: '' },
       labels: [],
       print: { layoutId: 'avery5294', custom: null, nudgeX: 0, nudgeY: 0, skip: 0, counts: {}, v5294: true },
       settings: { bigText: false }
@@ -180,12 +180,12 @@
       field('bizName', 'Bakery name', b.name, 'For example: Jess\'s Home Bakery') +
       field('bizStreet', 'Street address', b.street, 'For example: 12 Main St') +
       field('bizCity', 'Town', b.city, '') +
-      '<div class="row"><div>' + field('bizState', 'State', b.state, '') + '</div><div>' + field('bizZip', 'ZIP code', b.zip, '', 'numeric') + '</div></div>' +
+      field('bizZip', 'ZIP code', b.zip, '', 'numeric') +
       field('bizPhone', 'Phone (optional)', b.phone, '', 'tel') +
       '<label class="check"><input type="checkbox" id="bizShowPhone"' + (b.showPhone ? ' checked' : '') + '> Put the phone number on labels</label>' +
       field('bizExtra', 'Extra line on every label (optional)', b.extra, 'Only if your town\'s Board of Health asks for something more, like a permit number.') +
       '<button type="button" class="primary wide" id="doneBtn">Done</button>';
-    var map = { bizName: 'name', bizStreet: 'street', bizCity: 'city', bizState: 'state', bizZip: 'zip', bizPhone: 'phone', bizExtra: 'extra' };
+    var map = { bizName: 'name', bizStreet: 'street', bizCity: 'city', bizZip: 'zip', bizPhone: 'phone', bizExtra: 'extra' };
     Object.keys(map).forEach(function (id) {
       $('#' + id).addEventListener('input', function (e) { b[map[id]] = e.target.value; saveSoon(); });
     });
